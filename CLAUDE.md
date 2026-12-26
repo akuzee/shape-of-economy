@@ -23,6 +23,7 @@ nothing to download.
 | `js/explore.js` | Explore: the File-it columns with no scoring, plus an info card |
 | `js/board.js` | The map board: alphabetical tiles, popovers, `step()` key model, `route()` for par |
 | `js/map.js` | Map view: board + find |
+| `js/stats.js`, `js/sizes.js` | Size data (pure) and the Sizes view. Rules in DECISIONS.md §16 |
 | `js/race.js` | Race: pairs, move/wrong-open/time tracking, golf-style score. `Race.current()` is a test hook |
 | `js/app.js` | Routing, home (ladder + presets), builder, shared end panel |
 | `data/taxonomies/*.json` | One normalized file per taxonomy (format in DECISIONS.md §2) |
@@ -44,6 +45,7 @@ nothing to download.
 
 ```sh
 node --check js/*.js
+node tools/test-stats.mjs    # if you touched data/stats
 node tools/test.mjs          # if you touched match.js, add the case that motivated it
 ```
 
@@ -72,7 +74,7 @@ node tools/build-artifact.mjs    # claude.ai Artifact: a page fragment + the dat
 
 ## Current state
 
-Six taxonomies (SOC with O*NET term sets, NAICS, NAPCS products, APQC business
+Twenty sections, 19 with sizes. The original six (SOC with O*NET term sets, NAICS, NAPCS products, APQC business
 processes, O*NET work activities, CIP programs) across Write-in, File it, Race, Explore,
 and the Map, plus the builder, 38 presets, both themes, and a phone layout. `build-apqc.mjs`
 needs the APQC workbook saved by hand (login-gated); never publish without its notice. Live on GitHub Pages; pushing to `main` deploys. Next

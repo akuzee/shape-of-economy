@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Shape of the economy</title>
+  <meta name="description" content="Click into pies of jobs, industries, spending, trade and wealth, for the US and the world, and learn how it all fits together.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -13,7 +14,7 @@
   <header>
     <div class="masthead">
       <button id="btn-home" class="linklike"><h1>Shape of the economy</h1></button>
-      <p class="app-tagline">Learn a classification by filing things into it</p>
+      <p class="app-tagline">What it’s made of, and how big each part is</p>
     </div>
     <div class="play-hud">
       <span class="hud-quiz">
@@ -56,7 +57,7 @@
 
   <main>
   <section id="view-home" hidden>
-    <nav class="tax-tabs" id="tax-tabs" aria-label="Classification"></nav>
+    <nav class="tax-tabs" id="tax-tabs" aria-label="Section"></nav>
     <div class="hero">
       <div class="hero-copy">
         <p class="eyebrow" id="hero-eyebrow">Standard Occupational Classification, 2018</p>
@@ -65,7 +66,9 @@
         <div class="hero-actions">
           <button id="btn-map" class="primary-btn">Open the map</button>
           <button id="btn-explore" class="ghost-btn">Explore the tree</button>
+          <button id="btn-sizes" class="ghost-btn" hidden>See the sizes</button>
         </div>
+        <p class="see-also" id="see-also" hidden></p>
       </div>
       <figure class="ladder" id="ladder" aria-label="The layers of the classification"></figure>
     </div>
@@ -108,7 +111,10 @@
 
     <div class="home-foot">
       <button id="btn-new-quiz" class="primary-btn">Build your own</button>
-      <p class="source" id="source-line"></p>
+      <div>
+        <p class="source" id="source-line"></p>
+        <p class="source" id="stats-line"></p>
+      </div>
     </div>
   </section>
 
@@ -191,10 +197,48 @@
 
   <section id="view-explore" hidden>
     <div class="ex-bar">
-      <span>Click any group to open it.</span>
+      <span class="ex-say">Click any group to open it.</span>
+      <span class="ex-size" id="ex-size" hidden>
+        <label class="pick">Size by <select id="ex-by"></select></label>
+        <label class="pick" id="ex-beside-wrap" hidden>beside <select id="ex-beside"></select></label>
+        <span class="segmented segmented--small" id="ex-scale" role="radiogroup" aria-label="Scale" hidden>
+          <label><input type="radio" name="ex-scale" value="true" checked> True size</label>
+          <label><input type="radio" name="ex-scale" value="even"> Evened out</label>
+        </span>
+        <span class="ex-warn" id="ex-hint" hidden>Small parts are stretched so you can see them. The percentages are the true ones.</span>
+      </span>
       <label class="check-inline"><input type="checkbox" id="ex-all-levels"> <span id="ex-all-label">Show every layer</span></label>
     </div>
     <div class="pi-board" id="ex-board"></div>
+    <div class="ex-notes" id="ex-notes" hidden></div>
+  </section>
+
+  <section id="view-sizes" hidden>
+    <div class="sz-bar">
+      <label class="pick">Show <select id="sz-tax"></select></label>
+      <label class="pick">Size by <select id="sz-measure"></select></label>
+      <label class="pick" id="sz-shade-wrap">Color by <select id="sz-shade"></select></label>
+      <span class="segmented segmented--small" role="radiogroup" aria-label="Chart">
+        <label><input type="radio" name="sz-form" value="pie" checked> Pie</label>
+        <label><input type="radio" name="sz-form" value="blocks"> Blocks</label>
+      </span>
+    </div>
+    <nav aria-label="Path"><ol class="sz-crumbs" id="sz-crumbs"></ol></nav>
+    <div class="sz-body" id="sz-body">
+      <div class="sz-stage">
+        <div class="sz-path" id="sz-path"></div>
+        <div class="sz-main" id="sz-main">
+          <h2 id="sz-title" tabindex="-1"></h2>
+          <p id="sz-sub" aria-live="polite"></p>
+          <p class="sz-more" id="sz-more" hidden></p>
+          <div class="sz-fig" id="sz-fig"></div>
+          <p class="sz-scale" id="sz-scale" hidden></p>
+        </div>
+        <section class="sz-detail ex-card" id="sz-detail" tabindex="-1" hidden></section>
+        <div class="sz-note" id="sz-note"></div>
+      </div>
+      <div class="sz-list" id="sz-list"></div>
+    </div>
   </section>
 
   <section id="view-place" hidden>
@@ -221,11 +265,13 @@
   </div>
 
   <script src="js/taxonomy.js"></script>
+  <script src="js/stats.js"></script>
   <script src="js/match.js"></script>
   <script src="js/writein.js"></script>
   <script src="js/placeit.js"></script>
-  <script src="js/explore.js"></script>
   <script src="js/board.js"></script>
+  <script src="js/sizes.js"></script>
+  <script src="js/explore.js"></script>
   <script src="js/map.js"></script>
   <script src="js/race.js"></script>
   <script src="js/app.js"></script>

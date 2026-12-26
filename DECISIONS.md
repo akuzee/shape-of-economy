@@ -249,6 +249,45 @@ old presets keep working.
 
 ---
 
+## 16. Sizes
+
+- **A stats file sits beside the tree** (`data/stats/<id>.json`): `measures` plus `values` by node id. Missing is
+  null, never 0 and never a guess. Optional fields: `combined` (cells the source publishes only merged),
+  `attribution`, and per measure `rollup: false` (don't average upward), `step` (rounding of the source),
+  `derived` (we worked it out).
+- **Sums and rates are different things.** Only sums size a slice. Rates (pay, growth) color or annotate.
+  A missing parent rate is a weighted average, except medians and the four-firm share, which can't be averaged.
+- **Gaps are drawn.** When children add to less than the published parent, the rest shows as "not broken out".
+- **Negatives are listed, never sliced.** Net exports is the main case.
+- **"Evened out" is labeled wherever it's used**, and percentages always stay true.
+- **One source per measure, one year per measure.** Years differ between measures and are shown.
+- **`data/index.json` drives the home page:** `scope`, `group`, `tag`, `related`. A section has games only if it
+  has presets, and a Map only if it also has three or more layers.
+
+## 17. What the numbers count
+
+- **Occupations:** OEWS employees by default, because pay shares the same base. Employment Projections sits
+  beside it because it includes the self-employed and farms. Total pay is employees x mean wage, a
+  full-time-rate figure. BLS's merged occupations are never split.
+- **Industries:** jobs by default, the only measure covering all 20 sectors. Revenue counts goods again at
+  each step, so wholesale looks huge. BEA value added is used only where one BEA line is one NAICS node.
+  A node is blank when withheld government cells could exceed 5% of it. Rail is always blank.
+- **Products are Canadian** because the tree is, and no published concordance carries US values onto it. Supply-use
+  tables, so resale isn't counted twice. The mapping is ours: exact titles plus a hand list.
+- **Education programs** count awards in a year; **College majors** count people holding a degree today.
+  Census's fields don't match CIP, so they are separate sections.
+- **Work activities:** each occupation's employees split equally over its O\*NET tasks. Other weightings
+  change little at the top and more at the detailed level.
+- **Household spending** stops at line 342 of BEA 2.4.5U (later rows repeat money). Imputed rent is included, as BEA
+  does. Federal and state/local spending are separate measures because grants count in both.
+- **US imports and exports are two trees:** Census's end-use codes differ below the top.
+- **Assets, debts and who holds them are three sections**, so assets and debts never share a pie.
+- **World trade** is CEPII BACI at 4-digit headings. **World jobs** are ILO modelled estimates and stop where
+  the ILO's world figures stop. **Countries** follow the World Bank's list; Taiwan is only in its totals.
+- **Market value isn't here.** No free source reports it by NAICS.
+
+---
+
 ## Operational notes
 
 - **bls.gov blocks scripts.** Anything that doesn't look like a browser navigation gets a

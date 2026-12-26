@@ -28,7 +28,7 @@ for (const f of readdirSync(new URL('data/stats/', root)).filter((f) => f.endsWi
       const v = has(p); if (v === null) continue;
       const sum = cs.reduce((a, c) => a + (has(c) || 0), 0);
       // Children may fall short (suppressed cells); they may not exceed the parent.
-      if (sum > v * 1.02 + 100) fail(`${f} ${m.key}: children of ${p} add to ${sum}, parent is ${v}`);
+      if (sum > v + Math.abs(v) * 0.02 + 100) fail(`${f} ${m.key}: children of ${p} add to ${sum}, parent is ${v}`);
     }
     const cover = tax.levels.map((l, L) => { const at = tax.nodes.filter((n) => n[1] === L); return `${l.key} ${at.filter((n) => has(n[0]) !== null).length}/${at.length}`; });
     console.log(`${s.taxonomy} · ${m.key} (${m.year}): ${cover.join(', ')}`);

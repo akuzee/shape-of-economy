@@ -5,7 +5,7 @@
  *
  * The output is a page *fragment*: the Artifact host wraps it in its own
  * doctype/head/body, so those tags are stripped here. Publish with
- *   files: { 'data/index.json', 'data/presets.json', 'data/taxonomies/*.json' }
+ *   files: { 'data/index.json', 'data/presets.json', 'data/taxonomies/*.json', 'data/stats/*.json' }
  * (each mapped to itself). GitHub Pages serves the repo root as-is instead.
  */
 import fs from 'node:fs';
@@ -27,6 +27,6 @@ const out = path.join(root, 'dist/taxonomy-games.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
 const files = ['data/index.json', 'data/presets.json',
-  ...JSON.parse(read('data/index.json')).taxonomies.map((t) => t.file)];
+  ...JSON.parse(read('data/index.json')).taxonomies.flatMap((t) => [t.file, t.stats].filter(Boolean))];
 console.log(`wrote dist/taxonomy-games.html (${(fs.statSync(out).size / 1024).toFixed(0)} KB); publish with files:`);
 console.log(JSON.stringify(Object.fromEntries(files.map((f) => [f, f]))));

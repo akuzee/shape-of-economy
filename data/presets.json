@@ -427,5 +427,16 @@
     "title": "Ten trips",
     "blurb": "Race between processes across the map.",
     "count": 10
-  }
+  },
+  {"id": "acs-majors", "taxonomy": "acs-degrees", "mode": "place", "title": "Where does this major go?", "blurb": "College majors, each filed under its group and field.", "pool": ["leaves"], "count": 15},
+  {"id": "pce-categories", "taxonomy": "bea-pce", "mode": "writein", "title": "The 16 kinds of spending", "blurb": "From housing and health care to clothing and gasoline.", "levels": ["category"]},
+  {"id": "pce-file", "taxonomy": "bea-pce", "mode": "place", "title": "Where does this spending go?", "blurb": "Real spending items, filed to a category and a group.", "levels": ["category", "group"], "pool": ["leaves"], "count": 15},
+  {"id": "pce-race", "taxonomy": "bea-pce", "mode": "race", "title": "Quick five", "blurb": "Race between spending items across the map.", "count": 5},
+  {"id": "atus-majors", "taxonomy": "atus", "mode": "writein", "title": "The 12 parts of a day", "blurb": "Name the 12 kinds of activity that fill 24 hours.", "levels": ["major"]},
+  {"id": "atus-file", "taxonomy": "atus", "mode": "place", "title": "Where does the time go?", "blurb": "File everyday activities, from laundry to playing games.", "pool": ["leaves"], "count": 12},
+  {"id": "file-imports", "taxonomy": "us-imports", "mode": "place", "title": "What America buys", "blurb": "File imported goods under what they're used for.", "pool": ["leaves"], "count": 15},
+  {"id": "file-customs", "taxonomy": "world-trade", "mode": "place", "title": "Clear customs", "blurb": "File a traded good in its customs section, then its chapter.", "levels": ["section", "chapter"], "pool": ["leaves"], "count": 12},
+  {"id": "world-capitals", "taxonomy": "world", "mode": "place", "title": "Whose capital is it?", "blurb": "Take a capital city to its region, then its country.", "pool": ["titles"], "count": 15},
+  {"id": "world-regions", "taxonomy": "world", "mode": "place", "title": "Country to region", "blurb": "One pick out of the World Bank's seven regions.", "levels": ["region"], "pool": ["leaves"], "count": 20},
+  {"id": "isic-sections", "taxonomy": "world-industry", "mode": "writein", "title": "The 21 sections of the world economy", "blurb": "From agriculture to embassies.", "levels": ["section"]}
 ]

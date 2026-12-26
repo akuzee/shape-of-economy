@@ -25,8 +25,8 @@
     // A taxonomy can have several term sets (SOC: BLS titles, O*NET titles, tasks…).
     // Raw terms are [text, node id, flag, set index]; the flag marks a curated
     // subset of its set (BLS illustrative titles, O*NET's everyday titles).
-    const sets = raw.termSets || [{ key: 'titles', noun: raw.termNoun, nounPlural: raw.termNounPlural }];
-    const terms = raw.terms.map(([text, id, flag, set = 0]) =>
+    const sets = raw.termSets?.length ? raw.termSets : [{ key: 'titles', noun: raw.termNoun, nounPlural: raw.termNounPlural }];
+    const terms = (raw.terms || []).map(([text, id, flag, set = 0]) =>
       ({ text, id, flag: !!flag, illustrative: !!flag, set: sets[set].key }));
     const termsByNode = new Map();
     for (const t of terms) {

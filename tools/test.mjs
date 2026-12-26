@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const Tax = require('../js/taxonomy.js');
 const Match = require('../js/match.js');
+const Stats = require('../js/stats.js');
 
 let failed = 0;
 const check = (ok, msg) => { if (!ok) { failed++; console.log('  ✗ ' + msg); } };
@@ -137,15 +138,36 @@ const EXPECT = {
   'napcs-2022': [8, 158, 515, 1477, 3049],
   'cip-2020': [50, 464, 2173],
   'apqc-pcf': [13, 72, 350, 1297, 189],
+  'acs-degrees': [5, 15, 174],
+  'bea-pce': [2, 3, 16, 52, 123, 93, 26, 9],
+  'bea-gov': [9, 19, 12],
+  'bea-gdp': [4, 8, 10, 3],
+  'atus': [12, 45, 34, 20],
+  'us-wealth': [2, 11, 10],
+  'us-debt': [5, 4],
+  'us-wealth-groups': [5, 65],
+  'us-imports': [6, 17, 48, 142],
+  'us-exports': [6, 15, 47, 138],
+  'us-trade-partners': [7, 231],
+  'world-trade': [21, 96, 1228],
+  'world': [7, 217],
+  'world-industry': [3, 3, 21],
+  'world-occupation': [3, 9],
 };
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/index.json'), 'utf8'));
+const presets = JSON.parse(fs.readFileSync(path.join(root, 'data/presets.json'), 'utf8'));
 const taxes = {};
 for (const entry of catalog.taxonomies) {
   console.log(entry.id);
   const t = Tax.index(JSON.parse(fs.readFileSync(path.join(root, entry.file), 'utf8')));
   taxes[t.id] = t;
   const all = Tax.view(t, { levels: t.levelKeys });
-  check(t.levels.map((_, i) => all.atLevel(i).length).join() === EXPECT[t.id].join(), `${t.id} level counts`);
+  if (EXPECT[t.id]) check(t.levels.map((_, i) => all.atLevel(i).length).join() === EXPECT[t.id].join(), `${t.id} level counts`);
+  check(catalog.scopes.some((x) => x.key === entry.scope) && entry.group, `${t.id}: has a scope and a group`);
+  for (const f of ['label', 'fullName', 'tagline', 'source', 'sourceUrl']) check(t[f], `${t.id}: has ${f}`);
+  // Only trees with games need the games' wording and prompts.
+  if (!presets.some((p) => (p.taxonomy || catalog.taxonomies[0].id) === t.id)) { console.log(`  ${t.nodes.length} nodes, no games`); continue; }
+  check(EXPECT[t.id], `${t.id}: has expected level counts`);
   check(t.terms.every((x) => t.setInfo(x.set).onGroups || t.byId.get(x.id)?.children.length === 0), `${t.id}: every term points at a leaf (unless its set files onto groups)`);
   for (const f of ['label', 'tagline', 'termNoun', 'termNounPlural', 'pools', 'defaultPool', 'boardLevels', 'findPlaceholder', 'example']) {
     check(t[f] != null, `${t.id}: has ${f}`);
@@ -159,7 +181,7 @@ for (const entry of catalog.taxonomies) {
     const n = Tax.promptPool(Tax.view(t), { kinds: [kind] }).length;
     check(n > 0, `${t.id}: pool "${kind}" is empty`);
   }
-  check(pool.length > 100, `${t.id}: default pool has targets (${pool.length})`);
+  check(pool.length > Math.min(100, t.nodes.length / 3), `${t.id}: default pool has targets (${pool.length})`);
   console.log(`  ${t.terms.length.toLocaleString()} terms, default pool ${pool.length} targets`);
 }
 
@@ -206,6 +228,75 @@ console.log('matcher, other taxonomies');
     check(got === want, `${id} ${level} "${guess}" → ${show}, wanted ${want}`);
   }
   console.log(`  ${cases.length} cases`);
+}
+
+console.log('sizes');
+{
+  const near = (a, b, d = 1e-6) => Math.abs(a - b) < d;
+  // Invented numbers on an invented tree. Under A: B is published, C isn't, and D
+  // and E only as one figure. Z itself has no figure.
+  const toy = Tax.index({
+    id: 'toy', name: 'Toy', levels: [{ key: 'a', default: true }, { key: 'b', default: true }], terms: [],
+    nodes: [['A', 0, null, 'A', 'A'], ['B', 1, 'A', 'B', 'B'], ['C', 1, 'A', 'C', 'C'], ['D', 1, 'A', 'D', 'D'], ['E', 1, 'A', 'E', 'E'],
+      ['Z', 0, null, 'Z', 'Z'], ['Y', 1, 'Z', 'Y', 'Y'], ['X', 1, 'Z', 'X', 'X'], ['W', 1, 'Z', 'W', 'W']],
+  });
+  const m = (key, kind, unit, more = {}) => ({ key, label: key, unit, kind, year: '2025', source: 's', sourceUrl: 'https://x', note: 'n', ...more });
+  const s = Stats.index({
+    place: 'Nowhere', defaultMeasure: 'employment',
+    measures: [m('employment', 'sum', 'people'), m('pay', 'sum', 'usd'), m('top4', 'rate', '%', { weight: 'employment', rollup: false }), m('growth', 'rate', '%', { weight: 'employment' })],
+    values: { A: [100, 1000, null, null], B: [60, 900, 50, -5], Y: [30, 300, 10, 1], X: [10, 50, 20, 5] },
+    combined: [{ code: 'D+E', title: 'D and E', parent: 'A', nodes: ['D', 'E'], values: [30, 90, null, 4] }],
+  }, toy);
+  const v = Tax.view(toy);
+  const [A, Z] = v.children(v.root);
+  const a = s.split(v, A, 'employment');
+  check(a.parts.map((p) => p.node.title).join() === 'B,D and E', 'merged cell stands in for its nodes');
+  check(a.missing.map((n) => n.id).join() === 'C' && near(a.rest.share, 0.1), 'gap is kept as "not broken out"');
+  const z = s.amount(Z, 'employment');
+  check(z.value === 40 && z.partial && !z.own, 'unpublished parent: sum of what is published, marked partial');
+  check(near(s.split(v, Z, 'employment').parts[0].share, 0.75) && !s.split(v, Z, 'employment').rest, 'unpublished parent invents no gap');
+  check(s.rate(A, 'top4').value === null && near(s.rate(A, 'growth').value, (-5 * 60 + 4 * 30) / 90), 'concentration is never averaged, growth is');
+  check(near(s.rate(A, 'payPerJob').value, 10), 'pay per job derived');
+  check(Stats.short(-4, s.measure('growth')) === '−4%' && Stats.short(4, s.measure('growth')) === '+4%' && Stats.short(4, s.measure('top4')) === '4%', 'signed rates');
+  for (const [x, want] of [[0.9, '90%'], [0.042, '4.2%'], [0.0004, '<0.1%'], [0.996, '99.6%'], [0, '0%']]) check(Stats.pct(x) === want, `pct ${x} → ${Stats.pct(x)}`);
+  const coarse = Stats.index({ place: 'x', defaultMeasure: 'h', measures: [m('h', 'sum', 'hours', { step: 0.01 })], values: { A: [0.3], B: [0.14], C: [0.15], Z: [0.3], Y: [0.12] } }, toy);
+  check(!coarse.split(v, A, 'h').rest && coarse.split(v, Z, 'h').rest, 'a gap within rounding is not "not broken out"');
+  // Something subtracted: exports 30 less imports 40, out of a net 90.
+  const net = Stats.index({ place: 'x', defaultMeasure: 'usd', measures: [m('usd', 'sum', 'usd')], values: { A: [90], B: [100], C: [30], D: [-40] } }, toy);
+  const nx = net.split(v, A, 'usd');
+  check(nx.total === 90 && nx.base === 130 && !nx.rest && nx.below[0].value === -40 && near(nx.parts[0].share, 100 / 130), 'negative values are listed, not drawn');
+  check(Stats.short(-1.5e9, net.measure('usd')) === '−$1.5B' && Stats.long(2.35, m('t', 'sum', 'hours')) === '2.35 hours', 'signs and decimals');
+  const usd = s.measure('pay');
+  check(Stats.short(999999, usd) === '$1M' && Stats.long(1.42e12, usd) === '$1.42 trillion' && Stats.long(1234567, s.measure('employment')) === '1,234,567 people', 'amounts as text');
+
+  // On every real file: bars and pies add up to the whole they claim, and drop nothing.
+  for (const entry of catalog.taxonomies.filter((t) => t.stats)) {
+    const t = taxes[entry.id];
+    const st = Stats.index(JSON.parse(fs.readFileSync(path.join(root, entry.stats), 'utf8')), t);
+    for (const x of st.rates) check(!/median/i.test(x.label) || x.rollup === false, `${t.id} ${x.key}: a median needs rollup: false`);
+    for (const id of [...(entry.related || []), ...Object.values(entry.links || {})]) check(taxes[id], `${t.id}: links to ${id}, which isn't listed`);
+    for (const id of Object.keys(entry.links || {})) check(t.byId.has(id), `${t.id}: links from unknown node ${id}`);
+    const tv = Tax.view(t);
+    let n = 0;
+    for (const x of [tv.root, ...tv.nodes]) for (const { key } of st.sums) {
+      const sp = st.split(tv, x, key);
+      if (!sp.parts.length || !sp.base) continue;
+      n++;
+      const whole = sp.parts.reduce((q, p) => q + p.share, 0) + (sp.rest?.share || 0);
+      check(near(whole, 1, 0.0031), `${t.id} ${x.id} ${key}: shares add to ${whole}`);
+      for (const even of [false, true]) {
+        const f = Stats.fit(sp, 600, { even });
+        const px = f.shown.reduce((q, p) => q + p.px, 0) + (f.tail?.px || 0) + (f.rest?.px || 0);
+        check(near(px, 600, 0.01), `${t.id} ${x.id} ${key}: bar is ${px} px`);
+        check(f.shown.length + (f.tail?.parts.length || 0) === sp.parts.length, `${t.id} ${x.id} ${key}: bar drops parts`);
+      }
+      const pie = Stats.slices(sp);
+      check(pie.shown.length + (pie.tail?.count || 0) === sp.parts.length, `${t.id} ${x.id} ${key}: pie drops parts`);
+    }
+    console.log(`  ${t.id}: ${n} splits`);
+  }
+  const boxes = Stats.treemap([6, 6, 4, 3, 2, 2, 1], 600, 400);
+  check(near(boxes[0].w * boxes[0].h, 60000, 1) && boxes.every((b) => b.x + b.w < 600.01 && b.y + b.h < 400.01), 'treemap areas');
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

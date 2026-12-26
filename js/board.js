@@ -368,5 +368,5 @@
     };
   }
 
-  window.Board = { create, short };
+  window.Board = { create, short, hueAt };
 })();

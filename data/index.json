@@ -1,40 +1,275 @@
 {
+  "scopes": [
+    {
+      "key": "us",
+      "label": "United States"
+    },
+    {
+      "key": "world",
+      "label": "World"
+    }
+  ],
   "taxonomies": [
     {
       "id": "soc-2018",
       "name": "SOC 2018",
       "label": "Occupations",
-      "file": "data/taxonomies/soc-2018.json"
-    },
-    {
-      "id": "naics-2022",
-      "name": "NAICS 2022",
-      "label": "Industries",
-      "file": "data/taxonomies/naics-2022.json"
-    },
-    {
-      "id": "napcs-2022",
-      "name": "NAPCS Canada 2022",
-      "label": "Products",
-      "file": "data/taxonomies/napcs-2022.json"
-    },
-    {
-      "id": "apqc-pcf",
-      "name": "APQC PCF 7.4",
-      "label": "Business processes",
-      "file": "data/taxonomies/apqc-pcf.json"
+      "file": "data/taxonomies/soc-2018.json",
+      "stats": "data/stats/soc-2018.json",
+      "scope": "us",
+      "group": "Work"
     },
     {
       "id": "onet-wa",
       "name": "O*NET work activities",
       "label": "Work activities",
-      "file": "data/taxonomies/onet-wa.json"
+      "file": "data/taxonomies/onet-wa.json",
+      "stats": "data/stats/onet-wa.json",
+      "scope": "us",
+      "group": "Work"
     },
     {
       "id": "cip-2020",
       "name": "CIP 2020",
       "label": "Education programs",
-      "file": "data/taxonomies/cip-2020.json"
+      "file": "data/taxonomies/cip-2020.json",
+      "stats": "data/stats/cip-2020.json",
+      "scope": "us",
+      "group": "Work",
+      "tag": "earned in a year",
+      "related": [
+        "acs-degrees"
+      ]
+    },
+    {
+      "id": "acs-degrees",
+      "name": "Census fields of degree",
+      "label": "College majors",
+      "file": "data/taxonomies/acs-degrees.json",
+      "stats": "data/stats/acs-degrees.json",
+      "scope": "us",
+      "group": "Work",
+      "tag": "held today",
+      "related": [
+        "cip-2020"
+      ]
+    },
+    {
+      "id": "naics-2022",
+      "name": "NAICS 2022",
+      "label": "Industries",
+      "file": "data/taxonomies/naics-2022.json",
+      "stats": "data/stats/naics-2022.json",
+      "scope": "us",
+      "group": "Making"
+    },
+    {
+      "id": "napcs-2022",
+      "name": "NAPCS Canada 2022",
+      "label": "Products",
+      "file": "data/taxonomies/napcs-2022.json",
+      "stats": "data/stats/napcs-2022.json",
+      "scope": "us",
+      "group": "Making",
+      "place": "Canada"
+    },
+    {
+      "id": "apqc-pcf",
+      "name": "APQC PCF 7.4",
+      "label": "Business processes",
+      "file": "data/taxonomies/apqc-pcf.json",
+      "scope": "us",
+      "group": "Making"
+    },
+    {
+      "id": "bea-gdp",
+      "name": "BEA GDP",
+      "label": "GDP",
+      "file": "data/taxonomies/bea-gdp.json",
+      "stats": "data/stats/bea-gdp.json",
+      "scope": "us",
+      "group": "Spending",
+      "related": [
+        "bea-pce",
+        "bea-gov",
+        "us-exports",
+        "us-imports"
+      ],
+      "links": {
+        "DPCERC": "bea-pce",
+        "A822RC": "bea-gov",
+        "B020RC": "us-exports",
+        "B021RC": "us-imports"
+      },
+      "whole": "the parts of GDP"
+    },
+    {
+      "id": "bea-pce",
+      "name": "BEA consumer spending",
+      "label": "Household spending",
+      "file": "data/taxonomies/bea-pce.json",
+      "stats": "data/stats/bea-pce.json",
+      "scope": "us",
+      "group": "Spending",
+      "related": [
+        "bea-gdp"
+      ]
+    },
+    {
+      "id": "bea-gov",
+      "name": "BEA government spending",
+      "label": "Government spending",
+      "file": "data/taxonomies/bea-gov.json",
+      "stats": "data/stats/bea-gov.json",
+      "scope": "us",
+      "group": "Spending",
+      "related": [
+        "bea-gdp"
+      ]
+    },
+    {
+      "id": "us-exports",
+      "name": "US exports",
+      "label": "US exports",
+      "file": "data/taxonomies/us-exports.json",
+      "stats": "data/stats/us-exports.json",
+      "scope": "us",
+      "group": "Trade",
+      "related": [
+        "us-imports",
+        "us-trade-partners"
+      ]
+    },
+    {
+      "id": "us-imports",
+      "name": "US imports",
+      "label": "US imports",
+      "file": "data/taxonomies/us-imports.json",
+      "stats": "data/stats/us-imports.json",
+      "scope": "us",
+      "group": "Trade",
+      "related": [
+        "us-exports",
+        "us-trade-partners"
+      ]
+    },
+    {
+      "id": "us-trade-partners",
+      "name": "US trading partners",
+      "label": "US trading partners",
+      "file": "data/taxonomies/us-trade-partners.json",
+      "stats": "data/stats/us-trade-partners.json",
+      "scope": "us",
+      "group": "Trade",
+      "related": [
+        "us-exports",
+        "us-imports"
+      ]
+    },
+    {
+      "id": "atus",
+      "name": "Time use 2025",
+      "label": "Time use",
+      "file": "data/taxonomies/atus.json",
+      "stats": "data/stats/atus.json",
+      "scope": "us",
+      "group": "Life and wealth",
+      "whole": "the day"
+    },
+    {
+      "id": "us-wealth",
+      "name": "Household assets",
+      "label": "What households own",
+      "file": "data/taxonomies/us-wealth.json",
+      "stats": "data/stats/us-wealth.json",
+      "scope": "us",
+      "group": "Life and wealth",
+      "related": [
+        "us-debt",
+        "us-wealth-groups"
+      ],
+      "whole": "everything households own"
+    },
+    {
+      "id": "us-debt",
+      "name": "Household debts",
+      "label": "What households owe",
+      "file": "data/taxonomies/us-debt.json",
+      "stats": "data/stats/us-debt.json",
+      "scope": "us",
+      "group": "Life and wealth",
+      "related": [
+        "us-wealth",
+        "us-wealth-groups"
+      ],
+      "whole": "everything households owe"
+    },
+    {
+      "id": "us-wealth-groups",
+      "name": "Who owns it",
+      "label": "Who owns it",
+      "file": "data/taxonomies/us-wealth-groups.json",
+      "stats": "data/stats/us-wealth-groups.json",
+      "scope": "us",
+      "group": "Life and wealth",
+      "related": [
+        "us-wealth",
+        "us-debt"
+      ],
+      "whole": "all households"
+    },
+    {
+      "id": "world",
+      "name": "World Bank economies",
+      "label": "Countries",
+      "file": "data/taxonomies/world.json",
+      "stats": "data/stats/world.json",
+      "scope": "world",
+      "group": "Countries",
+      "related": [
+        "world-industry",
+        "world-occupation",
+        "world-trade"
+      ]
+    },
+    {
+      "id": "world-industry",
+      "name": "ISIC Rev. 4 sections",
+      "label": "World jobs by industry",
+      "file": "data/taxonomies/world-industry.json",
+      "stats": "data/stats/world-industry.json",
+      "scope": "world",
+      "group": "Work",
+      "related": [
+        "world",
+        "world-occupation"
+      ]
+    },
+    {
+      "id": "world-occupation",
+      "name": "ISCO-08 major groups",
+      "label": "World jobs by occupation",
+      "file": "data/taxonomies/world-occupation.json",
+      "stats": "data/stats/world-occupation.json",
+      "scope": "world",
+      "group": "Work",
+      "related": [
+        "world",
+        "world-industry"
+      ]
+    },
+    {
+      "id": "world-trade",
+      "name": "World trade",
+      "label": "World trade",
+      "file": "data/taxonomies/world-trade.json",
+      "stats": "data/stats/world-trade.json",
+      "scope": "world",
+      "group": "Trade",
+      "related": [
+        "world",
+        "us-trade-partners"
+      ]
     }
   ]
 }

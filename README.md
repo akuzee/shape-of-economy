@@ -2,7 +2,8 @@
 
 Learning games for classification systems, in the spirit of [Last geography game ever made](https://github.com/akuzee/last-geography-game-ever-made):
 instead of clicking a region on a map, you file things into the right drawer of a
-hierarchy. Six classifications so far, switchable by tab on the home page:
+hierarchy, or click into pies that show how big each part is. Twenty sections, under United States
+and World. The six it began with:
 
 | Tab | Classification | Layers (default on) | Terms to file |
 |---|---|---|---|
@@ -24,7 +25,51 @@ browser works on all of them.
 node tools/serve.mjs        # → http://localhost:8029
 ```
 
-Node 18+, no dependencies, nothing to download first: the generated data (~4 MB) is committed.
+Node 18+, no dependencies, nothing to download first: the generated data (~14 MB) is committed.
+
+## Sizes: how big each part is
+
+Every section but business processes also carries real magnitudes, from official or openly
+licensed sources. Two ways to see them:
+
+- **Sizes** (`#sizes`, `#sizes.<section>`): pies you click into. Each slice opens its own pie, and the
+  ones you came through stay on screen as a path. Pie or blocks, sized and colored by any measure.
+- **Explore, "Size by"**: each column that opens is split by share, so a sub-industry with 90%
+  of the jobs fills 90% of the column. "Evened out" stretches the small ones; the percentages stay true.
+
+| Section | Source tree | Entries | Measures |
+|---|---|---:|---|
+| Occupations | SOC 2018 | 1,466 | Employees (May 2025); Total pay (May 2025); Average pay (May 2025); All jobs, with self-employed (2025); Projected change by 2035 (2025 to 2035); Self-employed (2025) |
+| Work activities | O*NET work activities | 2,473 | Workers, shared out by task (May 2025); Average pay of those workers (May 2025) |
+| Education programs | CIP 2020 | 2,687 | Degrees and certificates earned in a year (2023–24); Bachelor’s degrees earned in a year (2023–24); Graduate degrees earned in a year (2023–24); Median earnings, bachelor’s, 5 years on (2022–23, in 2024 dollars) |
+| College majors | Census fields of degree | 194 | People who hold the degree (2024); Median earnings (2024) |
+| Industries | NAICS 2022 | 2,125 | Jobs (2025); Value added (2025); Revenue (2022); Total pay (2025); Share held by the four largest firms (2022) |
+| Products | NAPCS Canada 2022 | 5,207 | Made in Canada (2023); Bought by households (2023); Imported (2023); Exported (2023) |
+| Business processes | APQC PCF 7.4 | 1,921 | none: no official figure exists |
+| GDP | BEA GDP | 25 | Part of GDP (2025); Exports plus imports (2025); Percent of GDP (2025) |
+| Household spending | BEA consumer spending | 324 | Spending (2025); Change since 2015 (2015 to 2025) |
+| Government spending | BEA government spending | 40 | All governments (2025); Federal, with grants to states (2025); State and local, with federal grants (2025) |
+| US exports | US exports | 206 | Exported (2025); Imported, same category (2025) |
+| US imports | US imports | 213 | Imported (2025); Exported, same category (2025) |
+| US trading partners | US trading partners | 238 | Two-way trade (2025); US buys from (2025); US sells to (2025); US sales for each $1 it buys (2025) |
+| Time use | Time use 2025 | 111 | Hours per day (2025); Hours per day, men (2025); Hours per day, women (2025); People who do it on a given day (2025); Hours for those who did it (2025) |
+| What households own | Household assets | 23 | Value owned (end of 2025); Share held by the richest 1% (end of 2025); Share held by the bottom half (end of 2025) |
+| What households owe | Household debts | 9 | Amount owed (end of 2025); Share owed by the richest 1% (end of 2025); Share owed by the bottom half (end of 2025) |
+| Who owns it | Who owns it | 70 | Value owned (end of 2025); Net worth (end of 2025); Debts (end of 2025); Households (end of 2025); Average net worth per household (end of 2025) |
+| Countries | World Bank economies | 224 | GDP (2025); Population (2025); People employed (2025); Exports (2024); Imports (2024); Government debt (2024); GDP per person (2025) |
+| World jobs by industry | ISIC Rev. 4 sections | 27 | People employed (2025); Value added (2024); Women’s share (2025) |
+| World jobs by occupation | ISCO-08 major groups | 12 | People employed (2025); Women’s share (2025) |
+| World trade | World trade | 1,345 | Traded between countries (2024); Weight (2024) |
+
+Everything is for the United States except Products (Canada) and the World sections. Each figure
+shows its year, source and what it leaves out. Sections overlap (Medicare is in household and
+government spending), so they shouldn't be added together. Work activities and college majors
+are our own calculations from official data and say so.
+
+The numbers live in `data/stats/<id>.json`, built by `tools/build-stats-<id>.mjs` or, for sections that came
+with their own tree, `tools/build-<id>.mjs`. `node tools/test-stats.mjs` checks them. Licences and
+credits are in each file's `source` and `attribution`. The IMF debt figures may be shared with
+credit, but commercial use needs the IMF's permission.
 
 ## The games, and two ways to browse
 
@@ -109,6 +154,8 @@ js/match.js             write-in answer matching. Pure, node-testable
 js/writein.js           the write-in game
 js/placeit.js           the file-it game (Miller columns)
 js/explore.js           click-through browser (same columns, no scoring)
+js/stats.js             size data: totals, shares, gaps, weighted averages. Pure, node-testable
+js/sizes.js             the Sizes view (pies and blocks)
 js/board.js             the map board: tiles, popovers, keyboard model, par (route finder)
 js/map.js               the Map view: board + find
 js/race.js              the Race game on the board

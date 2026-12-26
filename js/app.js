@@ -6,6 +6,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const taxCache = new Map();
+  const statsCache = new Map();
   let catalog, presets = [], lastConfig = null;
   let current = null;   // the taxonomy the home page, Map, and Explore show
 
@@ -23,13 +24,26 @@
     if (!taxCache.has(id)) {
       const entry = catalog.taxonomies.find((t) => t.id === id);
       if (!entry) throw new Error(`Unknown taxonomy "${id}".`);
-      taxCache.set(id, Tax.index(await loadJSON(entry.file)));
+      taxCache.set(id, Tax.index({ ...await loadJSON(entry.file), ...(entry.whole && { whole: entry.whole }) }));
     }
     return taxCache.get(id);
   }
 
+  // Sizes are a bonus: without a stats file (or if it fails to load) the app is
+  // the same app, minus the Sizes view and "Size by".
+  async function loadStats(id) {
+    if (!statsCache.has(id)) {
+      const entry = catalog.taxonomies.find((t) => t.id === id);
+      const tax = await loadTax(id);
+      const raw = entry.stats ? await loadJSON(entry.stats).catch((e) => { console.warn(e.message); return null; }) : null;
+      const stats = raw && Stats.index(raw, tax);
+      statsCache.set(id, stats && stats.defaultSum ? stats : null);
+    }
+    return statsCache.get(id);
+  }
+
   function show(view) {
-    for (const id of ['home', 'builder', 'explore', 'map', 'writein', 'place', 'race']) $('view-' + id).hidden = id !== view;
+    for (const id of ['home', 'builder', 'explore', 'map', 'sizes', 'writein', 'place', 'race']) $('view-' + id).hidden = id !== view;
     document.body.dataset.view = ['writein', 'place', 'race'].includes(view) ? 'play-' + view : view;
     $('end-panel').hidden = true;
   }
@@ -45,15 +59,20 @@
     Place.stop();
     Explore.stop();
     MapView.stop();
+    Sizes.stop();
     Race.stop();
   }
 
   // #map / #explore show the current taxonomy; #map.naics-2022 picks one.
   const routeFor = (view) => `#${view}${current === catalog.taxonomies[0].id ? '' : '.' + current}`;
 
+  // The board is tiles, rows and a popover, so it needs three layers.
+  const mappable = (tax) => playable(tax.id) && (tax.boardLevels || tax.defaultLevels).length > 2;
+
   async function openMap() {
-    error('');
     const tax = await loadTax(current);
+    if (!mappable(tax)) return explore();   // an old or hand-typed link
+    error('');
     stopGames();
     lastConfig = null;
     show('map');
@@ -64,13 +83,41 @@
   async function explore() {
     error('');
     const tax = await loadTax(current);
+    const stats = await loadStats(current);
     const hidden = tax.levels.filter((l) => !l.default).map((l) => l.plural);
     $('ex-all-label').textContent = hidden.length ? `Show every layer (adds ${hidden.join(', ')})` : 'Show every layer';
     stopGames();
     lastConfig = null;
     show('explore');
-    Explore.start(Tax.view(tax, { levels: $('ex-all-levels').checked ? tax.levelKeys : tax.defaultLevels }));
+    Explore.start(Tax.view(tax, { levels: $('ex-all-levels').checked ? tax.levelKeys : tax.defaultLevels }), stats);
     history.replaceState(null, '', routeFor('explore'));
+  }
+
+  // #sizes, #sizes.<taxonomy>, or #sizes.<taxonomy>/<node id> to land inside.
+  async function openSizes(at = null) {
+    error('');
+    if (!entryOf(current).stats) {
+      const first = catalog.taxonomies.find((t) => t.stats);
+      if (first) await setTaxonomy(first.id);
+    }
+    const tax = await loadTax(current);
+    const stats = await loadStats(current);
+    if (!stats) { goHome(); return; }
+    stopGames();
+    lastConfig = null;
+    show('sizes');
+    const id = current;
+    // Too many top groups for a first pie (158 kinds of product): start from the map's tiles.
+    const plain = Tax.view(tax);
+    const crowded = plain.children(plain.root).length > 60;
+    Sizes.start(crowded ? Tax.view(tax, { levels: [...tax.boardLevels, ...tax.defaultLevels] }) : plain, stats, {
+      at,
+      sections: sectionOptions(catalog.taxonomies.filter((t) => t.stats)),
+      // Parts of this tree that have a section of their own (GDP → household spending).
+      linked: (nodeId) => entryOf(entryOf(id).links?.[nodeId]),
+      onTaxonomy: async (next) => { await setTaxonomy(next); await openSizes(); },
+      onNode: (n) => history.replaceState(null, '', `#sizes.${id}${n ? '/' + n : ''}`),
+    });
   }
 
   async function play(config) {
@@ -130,19 +177,73 @@
     await renderHome();
   }
 
-  function renderTabs() {
-    $('tax-tabs').replaceChildren(...catalog.taxonomies.map((t) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tax-tab';
-      b.setAttribute('aria-pressed', String(t.id === current));
-      b.append(t.label);
-      const s = document.createElement('span');
-      s.textContent = t.name;
-      b.append(s);
-      b.addEventListener('click', () => setTaxonomy(t.id));
-      return b;
+  const entryOf = (id) => catalog.taxonomies.find((t) => t.id === id);
+  // The games and the Map come with presets. A tree of twelve spending lines has
+  // none, and is only there to be looked at.
+  const playable = (id) => presets.some((p) => p.taxonomy === id);
+  const tabName = (t) => t.label + (t.place || t.tag ? ` (${t.place || t.tag})` : '');
+
+  // → [[group name, entries]], in the order the catalog lists them.
+  function grouped(entries) {
+    const by = new Map();
+    for (const t of entries) by.set(t.group, [...(by.get(t.group) || []), t]);
+    return [...by];
+  }
+
+  function sectionOptions(entries) {
+    const scopes = catalog.scopes.filter((x) => entries.some((t) => t.scope === x.key));
+    return scopes.flatMap((x) => grouped(entries.filter((t) => t.scope === x.key)).map(([name, list]) => {
+      const og = document.createElement('optgroup');
+      og.label = scopes.length > 1 ? `${x.label}: ${name}` : name;
+      og.append(...list.map((t) => new Option(tabName(t), t.id)));
+      return og;
     }));
+  }
+
+  function renderTabs() {
+    const make = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      n.className = cls;
+      n.textContent = text || '';
+      return n;
+    };
+    const { scope } = entryOf(current);
+    const scopes = catalog.scopes.filter((x) => catalog.taxonomies.some((t) => t.scope === x.key));
+    const pick = make('div', 'scope-pick');
+    if (scopes.length > 1) {
+      for (const x of scopes) {
+        const b = make('button', '', x.label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(x.key === scope));
+        b.addEventListener('click', () => setTaxonomy(catalog.taxonomies.find((t) => t.scope === x.key).id));
+        pick.append(b);
+      }
+    }
+    const mine = catalog.taxonomies.filter((t) => t.scope === scope);
+    const groups = grouped(mine).map(([name, list]) => {
+      const g = make('div', 'tab-group');
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-label', name);
+      const row = make('div', 'tab-row');
+      row.append(...list.map((t) => {
+        const b = make('button', 'tax-tab', t.label);
+        b.type = 'button';
+        b.title = t.name;
+        b.setAttribute('aria-pressed', String(t.id === current));
+        if (t.place || t.tag) b.append(make('span', '', t.place || t.tag));
+        b.addEventListener('click', () => setTaxonomy(t.id));
+        return b;
+      }));
+      g.append(make('p', 'tab-label', name), row);
+      return g;
+    });
+    // Phones get one menu in place of the rows of tabs.
+    const menu = make('select', 'tab-menu');
+    menu.setAttribute('aria-label', 'Section');
+    menu.append(...sectionOptions(mine));
+    menu.value = current;
+    menu.addEventListener('change', () => setTaxonomy(menu.value));
+    $('tax-tabs').replaceChildren(...(scopes.length > 1 ? [pick] : []), ...groups, menu);
   }
 
   async function renderHome() {
@@ -190,6 +291,29 @@
     $('hero-title').textContent = tax.tagline || tax.fullName;
     $('hero-blurb').textContent = tax.blurb || '';
 
+    const also = (entryOf(current).related || []).map(entryOf).filter(Boolean);
+    $('see-also').hidden = !also.length;
+    $('see-also').replaceChildren('See also: ', ...also.flatMap((t, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sz-crumb';
+      b.textContent = tabName(t);
+      b.addEventListener('click', () => setTaxonomy(t.id));
+      return i ? [', ', b] : [b];
+    }));
+
+    const games = playable(current);
+    $('btn-sizes').hidden = !entryOf(current).stats;
+    $('btn-map').hidden = !mappable(tax);
+    $('btn-new-quiz').hidden = !games;
+    const lead = mappable(tax) ? 'btn-map' : entryOf(current).stats ? 'btn-sizes' : 'btn-explore';
+    for (const id of ['btn-map', 'btn-explore', 'btn-sizes']) $(id).className = id === lead ? 'primary-btn' : 'ghost-btn';
+    document.querySelector('.modes').hidden = !games;
+    if (games) renderModeCards(tax, path, shown, all);
+    renderSources(tax);
+  }
+
+  function renderModeCards(tax, path, shown, all) {
     // Mode cards speak the taxonomy's language.
     const lower = Tax.lower;
     const leaf = tax.levels.filter((l) => l.default).at(-1);
@@ -198,10 +322,11 @@
     const fileNoun = tax.fileNoun || tax.termNoun;
     $('copy-place').textContent = `Get ${/^[aeiou]/i.test(fileNoun) ? 'an' : 'a'} ${fileNoun}` +
       (e1 ? `, such as “${e1}”${e2 ? ` or “${e2}”` : ''},` : '') +
-      ` and pick its branch at every layer down to the ${lower(leaf.name)}. Group names show up too, ` +
-      'and for those you also have to say which layer they sit at.';
+      ` and pick its branch at every layer down to the ${lower(leaf.name)}.` +
+      ((tax.defaultPool || ['groups']).includes('groups')
+        ? ' Group names show up too, and for those you also have to say which layer they sit at.' : '');
     const raceLevel = tax.levels.find((l) => l.key === (tax.boardLevels || tax.defaultLevels)[2]);
-    $('copy-race').textContent = `Start on one ${lower(raceLevel.name)} and get to another across the map, ` +
+    if (raceLevel) $('copy-race').textContent = `Start on one ${lower(raceLevel.name)} and get to another across the map, ` +
       "using only the keyboard. You're scored on time, on keypresses over par, and on every wrong group you open.";
     const top = path[shown[0]?.i] || all.atLevel(shown[0].i)[0];
     const kids = top ? Tax.view(tax).children(top) : [];
@@ -210,6 +335,14 @@
     $('art-code-1').textContent = kids[0]?.code || '';
     $('art-code-2').textContent = kids[1]?.code || '';
 
+    for (const list of document.querySelectorAll('.preset-list')) {
+      const mine = presets.filter((p) => p.mode === list.dataset.mode && p.taxonomy === current);
+      list.replaceChildren(...mine.map(presetButton));
+      list.closest('.mode-card').hidden = !mine.length;
+    }
+  }
+
+  function renderSources(tax) {
     const src = $('source-line');
     src.textContent = 'Data: ' + tax.source + ' ';
     const a = document.createElement('a');
@@ -218,10 +351,12 @@
     a.rel = 'noopener';
     a.textContent = tax.sourceUrl.replace(/^https?:\/\//, '');
     src.append(a);
-
-    for (const list of document.querySelectorAll('.preset-list')) {
-      list.replaceChildren(...presets.filter((p) => p.mode === list.dataset.mode && p.taxonomy === current).map(presetButton));
-    }
+    const id = current;
+    loadStats(id).then((stats) => {
+      if (id !== current) return;
+      const from = stats ? [...new Set(stats.measures.map((m) => `${m.source} (${stats.place}, ${m.year})`))] : [];
+      $('stats-line').textContent = from.length ? `Sizes: ${from.join('; ')}. ${stats.attribution || ''}` : '';
+    });
   }
 
   function presetButton(p) {
@@ -249,7 +384,7 @@
     show('builder');
     const sel = $('b-taxonomy');
     if (!sel.options.length) {
-      for (const t of catalog.taxonomies) sel.add(new Option(`${t.label} (${t.name})`, t.id));
+      for (const t of catalog.taxonomies.filter((t) => playable(t.id))) sel.add(new Option(`${t.label} (${t.name})`, t.id));
     }
     sel.value = current;
     await fillScopes();
@@ -412,10 +547,11 @@
     $('btn-end-home').addEventListener('click', goHome);
     $('btn-explore').addEventListener('click', explore);
     $('btn-map').addEventListener('click', openMap);
+    $('btn-sizes').addEventListener('click', () => openSizes());
     $('ex-all-levels').addEventListener('change', explore);
     wireBuilder();
     // ?play=<preset> (local) or #<preset> (the artifact build can't use query strings);
-    // #map, #explore, or #map.<taxonomy-id> for the browsers.
+    // #map, #explore, #sizes, or #map.<taxonomy-id> for the browsers.
     const route = async (want, force) => {
       const preset = presets.find((p) => p.id === want);
       if (preset) {
@@ -425,13 +561,19 @@
         }
         return true;
       }
-      const [view, taxId] = want.split('.');
-      if (view !== 'map' && view !== 'explore') return false;
+      const [path, ...rest] = want.split('/');
+      const at = decodeURIComponent(rest.join('/')) || null;
+      const [view, taxId] = path.split('.');
+      if (!['map', 'explore', 'sizes'].includes(view)) return false;
       if (taxId && catalog.taxonomies.some((t) => t.id === taxId) && taxId !== current) {
         current = taxId;
         remember(taxId);
         await renderHome();
-      } else if (!force && document.body.dataset.view === view) return true;
+      } else if (!force && document.body.dataset.view === view) {
+        if (view === 'sizes') Sizes.openAt(at);
+        return true;
+      }
+      if (view === 'sizes') { await openSizes(at); return document.body.dataset.view === 'sizes'; }
       if (view === 'map') await openMap(); else await explore();
       return true;
     };
