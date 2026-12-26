@@ -1,4 +1,4 @@
-# Working on Taxonomy Games
+# Working on Shape of the economy (was Taxonomy Games)
 
 Orientation for an AI agent (or a human) picking this up cold. Read
 [DECISIONS.md](DECISIONS.md) before changing architecture.
@@ -55,7 +55,7 @@ plain `chrome --headless --screenshot` also works since there's no WebGL loop he
 ## Shipping
 
 ```sh
-git push                         # GitHub Pages serves the repo root: https://akuzee.github.io/taxonomy-games/
+git push                         # GitHub Pages serves the repo root: https://akuzee.github.io/shape-of-economy/
 node tools/build-artifact.mjs    # claude.ai Artifact: a page fragment + the data files it prints
 ```
 

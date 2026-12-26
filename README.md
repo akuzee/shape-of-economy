@@ -1,6 +1,6 @@
-# Taxonomy Games
+# Shape of the economy
 
-Learning games for classification systems, in the spirit of [Map Games](../map%20games):
+Learning games for classification systems, in the spirit of [Last geography game ever made](https://github.com/akuzee/last-geography-game-ever-made):
 instead of clicking a region on a map, you file things into the right drawer of a
 hierarchy. Six classifications so far, switchable by tab on the home page:
 
@@ -13,7 +13,7 @@ hierarchy. Six classifications so far, switchable by tab on the home page:
 | Work activities | O\*NET 31.0 | 41 GWAs → 332 IWAs → 2,087 DWAs | 13,414 task statements |
 | Education programs | CIP 2020 (NCES) | 50 series → 464 program groups → 2,173 programs | program names + 1,039 NCES examples ("Arc Welding") |
 
-Live at **<https://akuzee.github.io/taxonomy-games/>**.
+Live at **<https://akuzee.github.io/shape-of-economy/>**.
 
 The engine is taxonomy-agnostic: each classification is one data file, and every game and
 browser works on all of them.
